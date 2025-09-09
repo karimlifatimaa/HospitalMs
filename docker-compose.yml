@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Verilənlər Bazası
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: postgres-db
+    environment:
+      - POSTGRES_USER=onreceipt_user
+      - POSTGRES_PASSWORD=onreceipt_password
+      - POSTGRES_DB=hospital_db # Yalnız hospital_db-ni yaradırıq
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Hospital Service
+  hospital-service:
+    build:
+      context: . # Hansı qovluqdan build edəcəyini göstərir
+      dockerfile: Dockerfile
+    container_name: hospital-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres-db # İşə düşməzdən əvvəl postgres-db-nin başlamasını gözləyir
+    environment:
+      # application.yml-dəki dəyərləri burada override edə bilərik
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/hospital_db
+      # Eureka hələ olmadığı üçün onu deaktiv edirik (ya da konfiqurasiyadan silirik)
+      - EUREKA_CLIENT_ENABLED=false
+
+  # --- Gələcəkdə əlavə olunacaq servislər ---
+  # eureka-server:
+  #   ...
+  # doctor-service:
+  #   ...
+
+volumes:
+  postgres_data:
